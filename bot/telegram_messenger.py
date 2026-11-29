@@ -3,6 +3,7 @@ import urllib.parse
 import urllib.request
 from typing import Any
 
+from bot.keyboards import Keyboard
 from bot.messenger import Messenger
 
 
@@ -31,8 +32,38 @@ class TelegramMessenger(Messenger):
             offset=offset,
             timeout=timeout,
             limit=100,
-            allowed_updates=json.dumps(["message"]),
+            allowed_updates=json.dumps(["message", "callback_query"]),
         )
 
-    def send_message(self, *, chat_id: int, text: str) -> None:
-        self._request("sendMessage", chat_id=chat_id, text=text)
+    def send_message(
+        self,
+        *,
+        chat_id: int,
+        text: str,
+        reply_markup: Keyboard | None = None,
+    ) -> None:
+        params: dict[str, object] = {
+            "chat_id": chat_id,
+            "text": text,
+        }
+
+        if reply_markup is not None:
+            params["reply_markup"] = json.dumps(
+                reply_markup,
+                ensure_ascii=False,
+            )
+
+        self._request("sendMessage", **params)
+
+    def delete_message(self, *, chat_id: int, message_id: int) -> None:
+        self._request(
+            "deleteMessage",
+            chat_id=chat_id,
+            message_id=message_id,
+        )
+
+    def answer_callback_query(self, *, callback_query_id: str) -> None:
+        self._request(
+            "answerCallbackQuery",
+            callback_query_id=callback_query_id,
+        )
