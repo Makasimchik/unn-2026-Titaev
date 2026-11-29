@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 env:
-  IMAGE: ghcr.io/makasimchik/unn-2026-titaev
+  IMAGE: ghcr.io/makasimchik/unn-2026-titaev-pizza
 
 jobs:
   check:
