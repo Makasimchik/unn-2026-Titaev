@@ -6,7 +6,7 @@ from typing import Any
 from unittest.mock import Mock
 
 from bot.catalog import DRINKS, PIZZAS, SIZES
-from bot.handlers.order_callback import handle_order_callback
+from bot.dispatcher import dispatch
 from bot.messenger import Messenger
 from bot.order import Order
 from bot.sqlite_storage import SQLiteStorage
@@ -47,11 +47,7 @@ class TestOrderCallback(unittest.TestCase):
                         storage = SQLiteStorage(path)
                         messenger.reset_mock()
 
-                        handle_order_callback(
-                            make_update(data),
-                            messenger,
-                            storage,
-                        )
+                        dispatch(make_update(data), messenger, storage)
 
                         messenger.answer_callback_query.assert_called_once_with(
                             callback_query_id="callback-123"
@@ -96,11 +92,7 @@ class TestOrderCallback(unittest.TestCase):
             order = Order(step="size", pizza="pepperoni")
             storage.save_order(123, order)
 
-            handle_order_callback(
-                make_update("unknown"),
-                messenger,
-                storage,
-            )
+            dispatch(make_update("unknown"), messenger, storage)
 
             self.assertEqual(storage.get_order(123), order)
 

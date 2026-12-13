@@ -1,28 +1,30 @@
 from typing import Any
 
 from bot.catalog import PIZZAS
+from bot.handlers.handler import Handler, HandlerStatus
 from bot.keyboards import make_keyboard
 from bot.messenger import Messenger
 from bot.order import Order
 from bot.storage import Storage
 
 
-def handle_start(
-    update: dict[str, Any],
-    messenger: Messenger,
-    storage: Storage,
-) -> None:
-    message = update.get("message")
-    if not message or message.get("text") != "/start":
-        return
+class StartHandler(Handler):
+    def can_handle(self, update: dict[str, Any], state: Order | None) -> bool:
+        message = update.get("message")
+        return isinstance(message, dict) and message.get("text") == "/start"
 
-    user_id = message["from"]["id"]
-    chat_id = message["chat"]["id"]
-
-    storage.save_order(user_id, Order())
-
-    messenger.send_message(
-        chat_id=chat_id,
-        text="Выберите пиццу:",
-        reply_markup=make_keyboard(PIZZAS),
-    )
+    def handle(
+        self,
+        update: dict[str, Any],
+        state: Order | None,
+        messenger: Messenger,
+        storage: Storage,
+    ) -> HandlerStatus:
+        message = update["message"]
+        storage.save_order(message["from"]["id"], Order())
+        messenger.send_message(
+            chat_id=message["chat"]["id"],
+            text="Выберите пиццу:",
+            reply_markup=make_keyboard(PIZZAS),
+        )
+        return HandlerStatus.STOP

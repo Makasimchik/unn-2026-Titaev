@@ -4,7 +4,7 @@ from tempfile import TemporaryDirectory
 from unittest.mock import Mock
 
 from bot.catalog import PIZZAS
-from bot.handlers.start import handle_start
+from bot.dispatcher import dispatch
 from bot.messenger import Messenger
 from bot.order import Order
 from bot.sqlite_storage import SQLiteStorage
@@ -24,7 +24,7 @@ class TestStartHandler(unittest.TestCase):
                 }
             }
 
-            handle_start(update, messenger, storage)
+            dispatch(update, messenger, storage)
 
             self.assertEqual(storage.get_order(123), Order())
             self.assertIsNone(storage.get_order(456))
@@ -62,7 +62,7 @@ class TestStartHandler(unittest.TestCase):
                 }
             }
 
-            handle_start(update, messenger, storage)
+            dispatch(update, messenger, storage)
 
             self.assertEqual(storage.get_order(123), Order())
 
@@ -84,7 +84,7 @@ class TestStartHandler(unittest.TestCase):
                         }
                     }
 
-                    handle_start(update, messenger, storage)
+                    dispatch(update, messenger, storage)
 
                     self.assertIsNone(storage.get_order(123))
 
