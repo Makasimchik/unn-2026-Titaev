@@ -1,7 +1,7 @@
 import unittest
 from unittest.mock import create_autospec
 
-from bot.handlers.echo import handle_echo
+from bot.dispatcher import dispatch
 from bot.messenger import Messenger
 
 
@@ -15,7 +15,7 @@ class TestEchoHandler(unittest.TestCase):
             }
         }
 
-        handle_echo(update, messenger)
+        dispatch(update, messenger)
 
         messenger.send_message.assert_called_once_with(
             chat_id=123,
@@ -31,6 +31,6 @@ class TestEchoHandler(unittest.TestCase):
             }
         }
 
-        handle_echo(update, messenger)
+        dispatch(update, messenger)
 
         messenger.send_message.assert_not_called()

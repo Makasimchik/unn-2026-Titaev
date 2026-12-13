@@ -1,17 +1,21 @@
 from typing import Any
 
+from bot.handlers.handler import Handler
 from bot.messenger import Messenger
 
 
-def handle_echo(update: dict[str, Any], messenger: Messenger) -> None:
-    message = update.get("message")
-    if message is None:
-        return
+class EchoHandler(Handler):
+    def can_handle(self, update: dict[str, Any]) -> bool:
+        message = update.get("message")
+        if not isinstance(message, dict):
+            return False
 
-    text = message.get("text")
-    if not text:
-        return
+        text = message.get("text")
+        return isinstance(text, str) and bool(text)
 
-    chat_id = message["chat"]["id"]
-    messenger.send_message(chat_id=chat_id, text=text)
-    print("Ответ отправлен")
+    def handle(self, update: dict[str, Any], messenger: Messenger) -> None:
+        message = update["message"]
+        messenger.send_message(
+            chat_id=message["chat"]["id"],
+            text=message["text"],
+        )
