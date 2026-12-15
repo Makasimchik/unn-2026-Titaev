@@ -1,9 +1,9 @@
 from typing import Any
 
+from bot.async_messenger import AsyncMessenger
 from bot.catalog import PIZZAS
 from bot.handlers.handler import Handler, HandlerStatus
 from bot.keyboards import make_keyboard
-from bot.messenger import Messenger
 from bot.order import Order
 from bot.storage import Storage
 
@@ -13,16 +13,16 @@ class StartHandler(Handler):
         message = update.get("message")
         return isinstance(message, dict) and message.get("text") == "/start"
 
-    def handle(
+    async def handle(
         self,
         update: dict[str, Any],
         state: Order | None,
-        messenger: Messenger,
+        messenger: AsyncMessenger,
         storage: Storage,
     ) -> HandlerStatus:
         message = update["message"]
         storage.save_order(message["from"]["id"], Order())
-        messenger.send_message(
+        await messenger.send_message(
             chat_id=message["chat"]["id"],
             text="Выберите пиццу:",
             reply_markup=make_keyboard(PIZZAS),

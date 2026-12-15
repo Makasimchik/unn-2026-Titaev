@@ -3,16 +3,16 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import Mock
 
+from bot.async_messenger import AsyncMessenger
 from bot.catalog import PIZZAS
 from bot.dispatcher import dispatch
-from bot.messenger import Messenger
 from bot.order import Order
 from bot.sqlite_storage import SQLiteStorage
 
 
-class TestStartHandler(unittest.TestCase):
-    def test_starts_order_and_sends_pizza_menu(self) -> None:
-        messenger = Mock(spec=Messenger)
+class TestStartHandler(unittest.IsolatedAsyncioTestCase):
+    async def test_starts_order_and_sends_pizza_menu(self) -> None:
+        messenger = Mock(spec=AsyncMessenger)
 
         with TemporaryDirectory() as directory:
             storage = SQLiteStorage(str(Path(directory) / "orders.sqlite3"))
@@ -24,7 +24,7 @@ class TestStartHandler(unittest.TestCase):
                 }
             }
 
-            dispatch(update, messenger, storage)
+            await dispatch(update, messenger, storage)
 
             self.assertEqual(storage.get_order(123), Order())
             self.assertIsNone(storage.get_order(456))
@@ -45,8 +45,8 @@ class TestStartHandler(unittest.TestCase):
             [{"text": title, "callback_data": code} for code, title in PIZZAS.items()],
         )
 
-    def test_repeated_start_resets_previous_order(self) -> None:
-        messenger = Mock(spec=Messenger)
+    async def test_repeated_start_resets_previous_order(self) -> None:
+        messenger = Mock(spec=AsyncMessenger)
 
         with TemporaryDirectory() as directory:
             storage = SQLiteStorage(str(Path(directory) / "orders.sqlite3"))
@@ -62,14 +62,14 @@ class TestStartHandler(unittest.TestCase):
                 }
             }
 
-            dispatch(update, messenger, storage)
+            await dispatch(update, messenger, storage)
 
             self.assertEqual(storage.get_order(123), Order())
 
         messenger.send_message.assert_called_once()
 
-    def test_ignores_other_input(self) -> None:
-        messenger = Mock(spec=Messenger)
+    async def test_ignores_other_input(self) -> None:
+        messenger = Mock(spec=AsyncMessenger)
 
         with TemporaryDirectory() as directory:
             storage = SQLiteStorage(str(Path(directory) / "orders.sqlite3"))
@@ -84,7 +84,7 @@ class TestStartHandler(unittest.TestCase):
                         }
                     }
 
-                    dispatch(update, messenger, storage)
+                    await dispatch(update, messenger, storage)
 
                     self.assertIsNone(storage.get_order(123))
 

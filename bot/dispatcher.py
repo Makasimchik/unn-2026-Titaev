@@ -1,13 +1,12 @@
 from typing import Any
 
+from bot.async_messenger import AsyncMessenger
 from bot.handlers import HANDLERS
 from bot.handlers.handler import HandlerStatus
-from bot.messenger import Messenger
-from bot.order import Order
 from bot.storage import Storage
 
 
-def get_order_state(update: dict[str, Any], storage: Storage) -> Order | None:
+def get_user_id(update: dict[str, Any]) -> int | None:
     event = update.get("callback_query") or update.get("message")
     if not isinstance(event, dict):
         return None
@@ -17,22 +16,21 @@ def get_order_state(update: dict[str, Any], storage: Storage) -> Order | None:
         return None
 
     user_id = sender.get("id")
-    if not isinstance(user_id, int):
-        return None
-
-    return storage.get_order(user_id)
+    return user_id if isinstance(user_id, int) else None
 
 
-def dispatch(
+async def dispatch(
     update: dict[str, Any],
-    messenger: Messenger,
+    messenger: AsyncMessenger,
     storage: Storage,
 ) -> None:
-    state = get_order_state(update, storage)
+    user_id = get_user_id(update)
+    state = storage.get_order(user_id) if user_id is not None else None
 
     for handler in HANDLERS:
         if not handler.can_handle(update, state):
             continue
 
-        if handler.handle(update, state, messenger, storage) is HandlerStatus.STOP:
+        status = await handler.handle(update, state, messenger, storage)
+        if status is HandlerStatus.STOP:
             break

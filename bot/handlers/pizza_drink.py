@@ -1,8 +1,9 @@
 from typing import Any
 
+from bot.async_messenger import AsyncMessenger
 from bot.catalog import DRINKS, PIZZAS, SIZES
+from bot.handlers.callback_response import respond_to_callback
 from bot.handlers.handler import Handler, HandlerStatus
-from bot.messenger import Messenger
 from bot.order import Order
 from bot.storage import Storage
 
@@ -24,11 +25,11 @@ class PizzaDrinkHandler(Handler):
             and state.size in SIZES
         )
 
-    def handle(
+    async def handle(
         self,
         update: dict[str, Any],
         state: Order | None,
-        messenger: Messenger,
+        messenger: AsyncMessenger,
         storage: Storage,
     ) -> HandlerStatus:
         assert state is not None
@@ -38,8 +39,6 @@ class PizzaDrinkHandler(Handler):
         message = query["message"]
         chat_id = message["chat"]["id"]
 
-        messenger.answer_callback_query(callback_query_id=query["id"])
-
         text = (
             "Ваш заказ:\n"
             f"Пицца: {PIZZAS[state.pizza]}\n"
@@ -48,6 +47,11 @@ class PizzaDrinkHandler(Handler):
         )
         storage.delete_order(query["from"]["id"])
 
-        messenger.delete_message(chat_id=chat_id, message_id=message["message_id"])
-        messenger.send_message(chat_id=chat_id, text=text)
+        await respond_to_callback(
+            messenger,
+            chat_id=chat_id,
+            message_id=message["message_id"],
+            callback_query_id=query["id"],
+            text=text,
+        )
         return HandlerStatus.STOP
