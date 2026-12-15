@@ -5,9 +5,9 @@ from tempfile import TemporaryDirectory
 from typing import Any
 from unittest.mock import Mock
 
+from bot.async_messenger import AsyncMessenger
 from bot.catalog import DRINKS, PIZZAS, SIZES
 from bot.dispatcher import dispatch
-from bot.messenger import Messenger
 from bot.order import Order
 from bot.sqlite_storage import SQLiteStorage
 
@@ -26,8 +26,8 @@ def make_update(data: str) -> dict[str, Any]:
     }
 
 
-class TestOrderCallback(unittest.TestCase):
-    def test_all_75_combinations_survive_reopening(self) -> None:
+class TestOrderCallback(unittest.IsolatedAsyncioTestCase):
+    async def test_all_75_combinations_survive_reopening(self) -> None:
         with TemporaryDirectory() as directory:
             path = str(Path(directory) / "orders.sqlite3")
 
@@ -35,7 +35,7 @@ class TestOrderCallback(unittest.TestCase):
                 with self.subTest(pizza=pizza, size=size, drink=drink):
                     storage = SQLiteStorage(path)
                     storage.save_order(123, Order())
-                    messenger = Mock(spec=Messenger)
+                    messenger = Mock(spec=AsyncMessenger)
 
                     steps = (
                         (pizza, SIZES),
@@ -47,7 +47,7 @@ class TestOrderCallback(unittest.TestCase):
                         storage = SQLiteStorage(path)
                         messenger.reset_mock()
 
-                        dispatch(make_update(data), messenger, storage)
+                        await dispatch(make_update(data), messenger, storage)
 
                         messenger.answer_callback_query.assert_called_once_with(
                             callback_query_id="callback-123"
@@ -83,8 +83,8 @@ class TestOrderCallback(unittest.TestCase):
 
                     self.assertIsNone(storage.get_order(123))
 
-    def test_unknown_button_does_not_change_order(self) -> None:
-        messenger = Mock(spec=Messenger)
+    async def test_unknown_button_does_not_change_order(self) -> None:
+        messenger = Mock(spec=AsyncMessenger)
 
         with TemporaryDirectory() as directory:
             path = str(Path(directory) / "orders.sqlite3")
@@ -92,7 +92,7 @@ class TestOrderCallback(unittest.TestCase):
             order = Order(step="size", pizza="pepperoni")
             storage.save_order(123, order)
 
-            dispatch(make_update("unknown"), messenger, storage)
+            await dispatch(make_update("unknown"), messenger, storage)
 
             self.assertEqual(storage.get_order(123), order)
 

@@ -2,7 +2,7 @@ from abc import ABC, abstractmethod
 from enum import Enum, auto
 from typing import Any
 
-from bot.messenger import Messenger
+from bot.async_messenger import AsyncMessenger
 from bot.order import Order
 from bot.storage import Storage
 
@@ -18,11 +18,11 @@ class Handler(ABC):
         pass
 
     @abstractmethod
-    def handle(
+    async def handle(
         self,
         update: dict[str, Any],
         state: Order | None,
-        messenger: Messenger,
+        messenger: AsyncMessenger,
         storage: Storage,
     ) -> HandlerStatus:
         pass

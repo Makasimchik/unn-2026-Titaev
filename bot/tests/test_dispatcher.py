@@ -1,15 +1,15 @@
 import unittest
 from unittest.mock import Mock, patch
 
+from bot.async_messenger import AsyncMessenger
 from bot.dispatcher import dispatch
 from bot.handlers.handler import Handler, HandlerStatus
-from bot.messenger import Messenger
 from bot.storage import Storage
 
 
-class TestDispatcher(unittest.TestCase):
-    def test_skips_unmatched_handler_and_stops_after_stop(self) -> None:
-        messenger = Mock(spec=Messenger)
+class TestDispatcher(unittest.IsolatedAsyncioTestCase):
+    async def test_skips_unmatched_handler_and_stops_after_stop(self) -> None:
+        messenger = Mock(spec=AsyncMessenger)
         storage = Mock(spec=Storage)
         skipped = Mock(spec=Handler)
         matched = Mock(spec=Handler)
@@ -21,8 +21,8 @@ class TestDispatcher(unittest.TestCase):
         update = {"update_id": 1}
 
         with patch("bot.dispatcher.HANDLERS", (skipped, matched, remaining)):
-            dispatch(update, messenger, storage)
+            await dispatch(update, messenger, storage)
 
         skipped.handle.assert_not_called()
-        matched.handle.assert_called_once_with(update, None, messenger, storage)
+        matched.handle.assert_awaited_once_with(update, None, messenger, storage)
         remaining.can_handle.assert_not_called()

@@ -4,13 +4,13 @@ on:
   pull_request:
     branches: [master]
   push:
-    branches: [master]
+    branches: [async-pizza]
 
 permissions:
   contents: read
 
 env:
-  IMAGE: ghcr.io/makasimchik/unn-2026-titaev-pizza
+  IMAGE: ghcr.io/makasimchik/unn-2026-titaev-pizza-async
 
 jobs:
   check:
@@ -23,8 +23,8 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install development tools
-        run: python -m pip install -r requirements-dev.txt
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt -r requirements-dev.txt
 
       - name: Run checks and tests
         run: make check
@@ -33,7 +33,7 @@ jobs:
         run: docker build -t "$IMAGE:latest" .
 
   publish:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/async-pizza'
     needs: check
     runs-on: ubuntu-latest
 
